@@ -11,13 +11,13 @@ use bevy::prelude::*;
 use bevy::input::InputPlugin;
 
 // Copied from bevy_dev_tools::states
-pub fn log_transitions<S: States>(mut transitions: EventReader<StateTransitionEvent<S>>) {
+pub fn log_transitions<S: States>(mut transitions: MessageReader<StateTransitionEvent<S>>) {
     // State internals can generate at most one event (of type) per frame.
     let Some(transition) = transitions.read().last() else {
         return;
     };
     let name = std::any::type_name::<S>();
-    let StateTransitionEvent { exited, entered } = transition;
+    let StateTransitionEvent { exited, entered, .. } = transition;
     info!("{} transition: {:?} => {:?}", name, exited, entered);
 }
 
@@ -109,7 +109,7 @@ fn despawn_all_text(
 fn get_text(app: &mut App) -> String {
     assert_eq!(count_n_texts(app), 1);
     let mut query = app.world_mut().query::<&Text2d>();
-    query.single(app.world_mut()).0.clone()
+    query.single(app.world_mut()).unwrap().0.clone()
 }
 
 #[cfg(test)]
@@ -119,7 +119,7 @@ fn get_program_state(app: &mut App) -> AppState {
     *world. resource_mut::<State<GameState>>()
     app.
     let mut query = app.world_mut().query::<&Text2d>();
-    return query.single(app.world_mut()).sections[0].value.clone();
+    return query.single(app.world_mut()).unwrap().0.clone();
 
     game_state: Res<State<GameState>>) {
         match game_state. get() {
@@ -167,10 +167,11 @@ mod tests {
         app.update();
         assert_eq!(get_program_state(&mut app), AppState::Menu);
         app.world_mut()
-            .send_event(bevy::input::keyboard::KeyboardInput {
+            .write_message(bevy::input::keyboard::KeyboardInput {
                 key_code: KeyCode::Space,
                 logical_key: bevy::input::keyboard::Key::Space,
                 state: bevy::input::ButtonState::Pressed,
+                text: None,
                 window: Entity::PLACEHOLDER,
                 repeat: false,
             });
@@ -185,10 +186,11 @@ mod tests {
         app.update();
         assert_eq!(get_program_state(&mut app), AppState::Menu);
         app.world_mut()
-            .send_event(bevy::input::keyboard::KeyboardInput {
+            .write_message(bevy::input::keyboard::KeyboardInput {
                 key_code: KeyCode::Space,
                 logical_key: bevy::input::keyboard::Key::Space,
                 state: bevy::input::ButtonState::Pressed,
+                text: None,
                 window: Entity::PLACEHOLDER,
                 repeat: false,
             });
@@ -196,10 +198,11 @@ mod tests {
         app.update();
         assert_eq!(get_program_state(&mut app), AppState::InGame);
         app.world_mut()
-            .send_event(bevy::input::keyboard::KeyboardInput {
+            .write_message(bevy::input::keyboard::KeyboardInput {
                 key_code: KeyCode::Escape,
                 logical_key: bevy::input::keyboard::Key::Escape,
                 state: bevy::input::ButtonState::Pressed,
+                text: None,
                 window: Entity::PLACEHOLDER,
                 repeat: false,
             });
